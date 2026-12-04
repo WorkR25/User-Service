@@ -67,7 +67,7 @@ class LeadNurtureService {
     }
 
     /**
-     * Puts the user into the Day 2..Day 15 nurture: one row saying the first step is due at 11:00 IST two days after signup.
+     * Puts the user into the Day 2..Day 15 nurture: one row saying the first step is due at SEND_HOUR_IST (09:00 by default) two days after signup.
      * The scheduler (crons/leadNurture.scheduler.ts) does the rest. Never throws; a failure here must not affect the Day 0 message.
      */
     private async scheduleNurture(userId: number, signedUpAt: Date): Promise<void> {

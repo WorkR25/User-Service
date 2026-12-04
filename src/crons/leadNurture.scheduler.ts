@@ -23,7 +23,7 @@ export const buildLeadNurtureCronExpression = (tickMinutes: number, startHour: n
  * Does nothing unless LEAD_NURTURE_SCHEDULER_ENABLED=true. Safe to run in several processes: ticks claim rows in the database.
  */
 export const startLeadNurtureScheduler = (): void => {
-    const { ENABLED, DRY_RUN, TICK_MINUTES, WINDOW_START_HOUR_IST, WINDOW_END_HOUR_IST } = leadNurtureSchedulerConfig;
+    const { ENABLED, DRY_RUN, TICK_MINUTES, WINDOW_START_HOUR_IST, WINDOW_END_HOUR_IST, SEND_HOUR_IST } = leadNurtureSchedulerConfig;
 
     if (!ENABLED) {
         logger.info('Lead nurture scheduler is off (LEAD_NURTURE_SCHEDULER_ENABLED is not true)');
@@ -34,6 +34,12 @@ export const startLeadNurtureScheduler = (): void => {
     }
 
     assertStepCatalogue();
+    // A send hour outside the window is not fatal, but every message would then wait for the window to open instead of going out on time.
+    if (SEND_HOUR_IST < WINDOW_START_HOUR_IST || SEND_HOUR_IST >= WINDOW_END_HOUR_IST) {
+        logger.warn('Lead nurture send hour is outside the send window: messages will go out when the window opens, not at the send hour', {
+            sendHourIst: SEND_HOUR_IST, windowStartHourIst: WINDOW_START_HOUR_IST, windowEndHourIst: WINDOW_END_HOUR_IST
+        });
+    }
     const expression = buildLeadNurtureCronExpression(TICK_MINUTES, WINDOW_START_HOUR_IST, WINDOW_END_HOUR_IST);
     if (!cron.validate(expression)) {
         throw new Error(`Lead nurture cron expression is invalid: ${expression}`);
